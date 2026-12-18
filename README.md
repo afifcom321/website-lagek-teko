@@ -1,6 +1,6 @@
 <div align="center">
 
-# SIGAP. 
+# SIGAP
 
 ### Sistem Informasi Pengaduan dan Akuntabilitas Penanganan Fasilitas Publik
 
