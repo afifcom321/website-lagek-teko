@@ -1,0 +1,4 @@
+# Lampiran hanya disajikan melalui endpoint media terautentikasi.
+Options -Indexes
+Require all denied
+Deny from all

@@ -1,0 +1,5 @@
+# Menonaktifkan daftar direktori dan menolak akses langsung ke berkas internal.
+Options -Indexes
+<FilesMatch "^(schema\.sql|install\.lock|config\.php|bootstrap\.php|seed\.php)$">
+  Require all denied
+</FilesMatch>
