@@ -10,8 +10,9 @@ header('Cache-Control: no-store');
 if (strlen(INSTALL_KEY) < 12 || str_starts_with(INSTALL_KEY, 'GANTI_')) { http_response_code(403); exit("INSTALL_KEY belum dikonfigurasi.\n"); }
 if (!hash_equals(INSTALL_KEY, (string)($_GET['key'] ?? ''))) { http_response_code(403); exit("Kunci migrasi tidak valid.\n"); }
 try {
-    $schema = file_get_contents(__DIR__ . '/schema.sql');
-    foreach (array_filter(array_map('trim', explode(';', (string)$schema))) as $statement) db()->exec($statement);
+    $schema = file_get_contents(DB_DRIVER === 'sqlite' ? __DIR__ . '/../tests/schema.sqlite.sql' : __DIR__ . '/schema.sql');
+    if ($schema === false || trim($schema) === '') throw new RuntimeException('Berkas skema database tidak tersedia atau kosong.');
+    db()->exec($schema);
     $columns = DB_DRIVER === 'sqlite'
         ? array_column(q('PRAGMA table_info(users)')->fetchAll(), 'name')
         : array_column(q('SHOW COLUMNS FROM users')->fetchAll(), 'Field');

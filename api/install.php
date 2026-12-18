@@ -24,7 +24,8 @@ if (!filter_var(ADMIN_EMAIL, FILTER_VALIDATE_EMAIL)) $stop('ADMIN_EMAIL tidak va
 
 try {
     $schema = file_get_contents(DB_DRIVER === 'sqlite' ? __DIR__ . '/../tests/schema.sqlite.sql' : __DIR__ . '/schema.sql');
-    foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) db()->exec($statement);
+    if ($schema === false || trim($schema) === '') throw new RuntimeException('Berkas skema database tidak tersedia atau kosong.');
+    db()->exec($schema);
     // Penyesuaian skema untuk instalasi dari versi sebelumnya.
     $driver = DB_DRIVER;
     $columns = $driver === 'sqlite'

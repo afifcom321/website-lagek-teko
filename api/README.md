@@ -17,6 +17,14 @@ API menggunakan PHP 8 tanpa framework. Frontend dan backend sebaiknya berada pad
 
 Unggah versi terbaru tanpa menghapus database. Jalankan `https://DOMAIN/api/upgrade.php?key=INSTALL_KEY` sekali untuk membuat tabel workflow, antrean masukan warga, serta menambahkan kolom `role` (akun lama ditetapkan sebagai admin), `officer_id`, `is_active`, dan koordinat privat kasus bila belum ada. Data laporan dan akun lama dipertahankan, tetapi laporan lama tidak otomatis menjadi kasus utama. Admin triage perlu mengelompokkannya setelah migrasi; penugasan lama perlu ditetapkan ulang pada tingkat kasus. Setelah sukses, hapus `api/upgrade.php` dari server.
 
+## Pengujian instalasi dan migrasi
+
+Jalankan `python3 tests/migration_test.py` dari direktori proyek untuk SQLite, atau tambahkan `--mysql` untuk memakai MySQL. PHP harus tersedia di PATH dengan ekstensi PDO sesuai database.
+
+Mode MySQL membaca `SIGAP_TEST_MYSQL_HOST` (default `127.0.0.1`), `SIGAP_TEST_MYSQL_USER` (default `root`), dan `SIGAP_TEST_MYSQL_PASS` (default kosong). Untuk port khusus, gunakan host seperti `127.0.0.1;port=3307`. Akun pengujian memerlukan izin membuat dan menghapus database. Tes membuat database bernama acak `sigap_test_*` dan menghapus hanya database tersebut saat selesai.
+
+Kedua mode menjalankan `install.php` dan `upgrade.php` dari salinan sementara, memeriksa 14 tabel, mempertahankan akun/laporan/kasus lama, mengulang upgrade, dan menguji skema rusak, kosong, atau hilang. Upload serta `install.lock` aplikasi asli tidak digunakan.
+
 ## Endpoint inti
 
 | Metode | Rute | Akses | Kegunaan |
