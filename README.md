@@ -203,7 +203,8 @@ Jalankan pemeriksaan berikut dari direktori proyek:
 |---|---|
 | `php -l` pada file PHP | Memeriksa sintaks PHP. |
 | `node --check app.js` | Memeriksa sintaks JavaScript. |
-| `python3 tests/migration_test.py` | Menguji simulasi migrasi skema lama tanpa kehilangan akun admin. |
+| `python3 tests/migration_test.py` | Menjalankan installer dan upgrade PHP dengan SQLite sementara; memerlukan PHP dengan `pdo_sqlite`. |
+| `python3 tests/migration_test.py --mysql` | Menguji instalasi, upgrade berulang, dan pemulihan setelah skema gagal di MySQL; memerlukan `pdo_mysql`. |
 | `python3 tests/api_test.py` | Menguji API end-to-end; memerlukan PHP dengan `pdo_sqlite` dan `gd`. |
 | `python3 tests/e2e.py` | Menguji alur browser; memerlukan Playwright, Chromium, dan dependensi PHP yang sama. |
 
