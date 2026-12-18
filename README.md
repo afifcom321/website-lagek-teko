@@ -2,7 +2,7 @@
 
 # SIGAP
 
-### Sistem Informasi Pengaduan dan Akuntabilitas Penanganan Fasilitas Publik
+### Sistem Informasi Pengaduan dan Akuntabilitas Penanganan Fasilitas Publik.
 
 **Pelaporan yang terstruktur. Penanganan yang terlacak. Verifikasi yang akuntabel.**
 
