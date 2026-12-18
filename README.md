@@ -204,8 +204,11 @@ Jalankan pemeriksaan berikut dari direktori proyek:
 | `php -l` pada file PHP | Memeriksa sintaks PHP. |
 | `node --check app.js` | Memeriksa sintaks JavaScript. |
 | `python3 tests/migration_test.py` | Menguji simulasi migrasi skema lama tanpa kehilangan akun admin. |
+| `python3 tests/isolation_test.py` | Memastikan kegagalan pengujian tidak mengubah upload dan lock yang sudah ada; hanya memerlukan Python. |
 | `python3 tests/api_test.py` | Menguji API end-to-end; memerlukan PHP dengan `pdo_sqlite` dan `gd`. |
 | `python3 tests/e2e.py` | Menguji alur browser; memerlukan Playwright, Chromium, dan dependensi PHP yang sama. |
+
+Pengujian API dan browser menjalankan salinan aplikasi di direktori sementara. Database, upload, dan `install.lock` pengujian dibersihkan dari direktori tersebut setelah server dihentikan.
 
 ## Batasan MVP
 

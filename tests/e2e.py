@@ -1,7 +1,7 @@
 """Uji end-to-end browser SIGAP (membutuhkan PDO SQLite, GD, Playwright, Chromium).
 Jalankan: python3 tests/e2e.py
 """
-import base64, os, socket, subprocess, sys, tempfile, time
+import base64, os, shutil, socket, subprocess, sys, tempfile, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,19 +15,27 @@ except ImportError:
     print('SKIP browser E2E: pasang dependency playwright dan Chromium.')
     sys.exit(0)
 
-TMP = tempfile.mkdtemp(prefix='sigap-e2e-')
-ENV = dict(os.environ, SIGAP_CONFIG=str(ROOT / 'tests/config.test.php'), SIGAP_TEST_DB=str(Path(TMP) / 'sigap.sqlite'))
 with socket.socket() as sock:
     sock.bind(('127.0.0.1', 0)); PORT = sock.getsockname()[1]
 BASE = f'http://127.0.0.1:{PORT}'
-LOCK = ROOT / 'api' / 'install.lock'
+TMP = None
 server = None
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4AWL6z8DwH4SZGKAAAAAA//8qMqaOAAAABklEQVQDADYSBAFv606fAAAAAElFTkSuQmCC')
 
 try:
-    installed = subprocess.run(['php', 'api/install.php'], cwd=ROOT, env=ENV, capture_output=True, text=True)
+    TMP = Path(tempfile.mkdtemp(prefix='sigap-e2e-'))
+    app = TMP / 'app'
+    shutil.copytree(ROOT / 'api', app / 'api', ignore=shutil.ignore_patterns('uploads', 'install.lock'))
+    shutil.copytree(ROOT / 'assets', app / 'assets')
+    for name in ('index.html', 'app.js', 'data.js', 'styles.css'):
+        shutil.copy2(ROOT / name, app / name)
+    (app / 'tests').mkdir()
+    for name in ('config.test.php', 'schema.sqlite.sql'):
+        shutil.copy2(ROOT / 'tests' / name, app / 'tests' / name)
+    ENV = dict(os.environ, SIGAP_CONFIG=str(app / 'tests/config.test.php'), SIGAP_TEST_DB=str(TMP / 'sigap.sqlite'))
+    installed = subprocess.run(['php', 'api/install.php'], cwd=app, env=ENV, capture_output=True, text=True)
     assert 'SELESAI' in installed.stdout, installed.stdout + installed.stderr
-    server = subprocess.Popen(['php', '-S', f'127.0.0.1:{PORT}', '-t', str(ROOT)], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    server = subprocess.Popen(['php', '-S', f'127.0.0.1:{PORT}', '-t', str(app)], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
 
     with sync_playwright() as p:
@@ -167,13 +175,13 @@ try:
         browser.close()
     print('\nSemua alur browser SIGAP lulus.')
 finally:
-    if server:
-        server.terminate(); server.wait(timeout=3)
-    if LOCK.exists(): LOCK.unlink()
-    upload_dir = ROOT / 'api' / 'uploads'
-    if upload_dir.exists():
-        for item in upload_dir.iterdir():
-            if item.is_file() and item.name.endswith('.jpg') and len(item.stem) == 28:
-                item.unlink(missing_ok=True)
-    import shutil
-    shutil.rmtree(TMP, ignore_errors=True)
+    try:
+        if server:
+            server.terminate()
+            try:
+                server.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                server.kill(); server.wait()
+    finally:
+        if TMP is not None:
+            shutil.rmtree(TMP)

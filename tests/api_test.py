@@ -2,7 +2,7 @@
 Jalankan: python3 tests/api_test.py
 """
 from __future__ import annotations
-import base64, json, os, socket, subprocess, sys, tempfile, time, urllib.request, urllib.error, http.cookiejar
+import base64, json, os, shutil, socket, subprocess, sys, tempfile, time, urllib.request, urllib.error, http.cookiejar
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,14 +14,11 @@ if missing:
     print('Install pdo_sqlite dan gd, lalu jalankan kembali: python3 tests/api_test.py')
     sys.exit(0)
 
-TMP = Path(tempfile.mkdtemp(prefix='sigap-test-'))
-DB = TMP / 'sigap.sqlite'
-ENV = dict(os.environ, SIGAP_CONFIG=str(ROOT / 'tests/config.test.php'), SIGAP_TEST_DB=str(DB))
 with socket.socket() as sock:
     sock.bind(('127.0.0.1', 0)); PORT = sock.getsockname()[1]
 BASE = f'http://127.0.0.1:{PORT}/api/index.php'
 SERVER = None
-LOCK = ROOT / 'api' / 'install.lock'
+TMP = None
 FAILS: list[str] = []
 
 
@@ -84,10 +81,17 @@ def create_report(client, title, lat=-6.2300, lng=106.8500):
 
 
 try:
-    inst = subprocess.run(['php', 'api/install.php'], cwd=ROOT, env=ENV, capture_output=True, text=True)
+    TMP = Path(tempfile.mkdtemp(prefix='sigap-test-'))
+    app = TMP / 'app'
+    shutil.copytree(ROOT / 'api', app / 'api', ignore=shutil.ignore_patterns('uploads', 'install.lock'))
+    (app / 'tests').mkdir()
+    for name in ('config.test.php', 'schema.sqlite.sql'):
+        shutil.copy2(ROOT / 'tests' / name, app / 'tests' / name)
+    ENV = dict(os.environ, SIGAP_CONFIG=str(app / 'tests/config.test.php'), SIGAP_TEST_DB=str(TMP / 'sigap.sqlite'))
+    inst = subprocess.run(['php', 'api/install.php'], cwd=app, env=ENV, capture_output=True, text=True)
     if 'SELESAI' not in inst.stdout:
         raise RuntimeError('Install gagal: ' + inst.stdout + inst.stderr)
-    SERVER = subprocess.Popen(['php', '-S', f'127.0.0.1:{PORT}', '-t', str(ROOT)], env=ENV,
+    SERVER = subprocess.Popen(['php', '-S', f'127.0.0.1:{PORT}', '-t', str(app)], env=ENV,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.0)
 
@@ -201,15 +205,15 @@ try:
 
     print('\n' + ('GAGAL: ' + ', '.join(FAILS) if FAILS else 'Semua skenario integrasi API SIGAP lulus.'))
 finally:
-    if SERVER:
-        SERVER.terminate(); SERVER.wait(timeout=3)
-    if LOCK.exists(): LOCK.unlink()
-    uploads = ROOT / 'api' / 'uploads'
-    if uploads.exists():
-        for item in uploads.iterdir():
-            if item.is_file() and item.name.endswith('.jpg') and len(item.stem) == 28:
-                item.unlink(missing_ok=True)
-    import shutil
-    shutil.rmtree(TMP, ignore_errors=True)
+    try:
+        if SERVER:
+            SERVER.terminate()
+            try:
+                SERVER.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                SERVER.kill(); SERVER.wait()
+    finally:
+        if TMP is not None:
+            shutil.rmtree(TMP)
 
 sys.exit(1 if FAILS else 0)
